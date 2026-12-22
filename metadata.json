@@ -1,0 +1,6 @@
+{
+  "name": "Moonstyle Luxary PG",
+  "description": "Premium managed PG accommodation for students and working professionals in Koramangala, Bengaluru — featuring transparent all-inclusive tariffs, facilities showcase, visit booking, and a live admin console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

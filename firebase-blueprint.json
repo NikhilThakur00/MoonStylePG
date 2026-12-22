@@ -1,0 +1,389 @@
+{
+  "entities": {
+    "RoomTier": {
+      "title": "RoomTier",
+      "description": "Accommodation room tier with live pricing, deposit, availability, and features displayed on the public website.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Full display name of the room tier."
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Short occupancy and highlight subtitle."
+        },
+        "shortLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Short name used in dropdowns and tables."
+        },
+        "monthlyRent": {
+          "type": "number",
+          "description": "All-inclusive monthly rent in INR."
+        },
+        "deposit": {
+          "type": "number",
+          "description": "Refundable security deposit in INR."
+        },
+        "availableBeds": {
+          "type": "number",
+          "description": "Number of open rooms or beds ready to move in."
+        },
+        "occupiedBeds": {
+          "type": "number",
+          "description": "Number of currently occupied rooms or beds."
+        },
+        "availabilityLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Unit suffix such as 'Rooms Left' or 'Beds Available'."
+        },
+        "features": {
+          "type": "array",
+          "description": "Up to 10 concise room highlights."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 350000,
+          "description": "HTTPS URL, local asset path, or resized JPEG data URL."
+        },
+        "imageAlt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Accessible alt description for the room photo."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "name",
+        "subtitle",
+        "shortLabel",
+        "monthlyRent",
+        "deposit",
+        "availableBeds",
+        "occupiedBeds",
+        "availabilityLabel",
+        "features",
+        "imageUrl",
+        "imageAlt",
+        "updatedAt"
+      ]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Customer visit request or booking enquiry (contains PII; readable and manageable strictly by admins).",
+      "type": "object",
+      "properties": {
+        "applicantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Applicant full name or 'Website Visitor'."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s()]{7,25}$",
+          "description": "Mobile or WhatsApp contact number."
+        },
+        "roomType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Preferred room tier label."
+        },
+        "moveInDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Desired move-in date (YYYY-MM-DD)."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["Website Form", "WhatsApp", "Phone Call", "Walk-in"],
+          "description": "Channel through which the enquiry arrived."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Contacted", "Converted"],
+          "description": "Current pipeline stage."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional follow-up notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        }
+      },
+      "required": [
+        "applicantName",
+        "phone",
+        "roomType",
+        "moveInDate",
+        "source",
+        "status",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Property photograph displayed on the public Facilities & Gallery page.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Rooms", "Dining & Lounge", "Facilities", "Exterior"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 350000
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "category", "imageUrl", "alt", "createdAt"]
+    },
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Public website editorial copy and daily meal timings.",
+      "type": "object",
+      "properties": {
+        "heroHeadline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "heroSubheadline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "aboutHeadline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "aboutDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "mealTimings": {
+          "type": "array",
+          "description": "Up to 6 daily meal schedule objects."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "heroHeadline",
+        "heroSubheadline",
+        "aboutHeadline",
+        "aboutDescription",
+        "mealTimings",
+        "updatedAt"
+      ]
+    },
+    "PropertySettings": {
+      "title": "PropertySettings",
+      "description": "Public property contact details, brand labels, and visiting hours.",
+      "type": "object",
+      "properties": {
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "brandSubtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "managerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "managerRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s()]{7,25}$"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s()]{7,25}$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "landmark": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "visitingHours": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "brandName",
+        "brandSubtitle",
+        "managerName",
+        "managerRole",
+        "whatsappNumber",
+        "phoneNumber",
+        "email",
+        "address",
+        "landmark",
+        "visitingHours",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized administrator registry entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "addedAt"]
+    },
+    "Resident": {
+      "title": "Resident",
+      "description": "Customer currently living in the PG with deposit, rent schedule, and source tracking (PII strictly admin-only).",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 25, "pattern": "^[0-9+\\-\\s()]{7,25}$" },
+        "roomType": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "roomNumber": { "type": "string", "maxLength": 40 },
+        "monthlyRent": { "type": "number" },
+        "deposit": { "type": "number" },
+        "depositStatus": { "type": "string", "enum": ["Paid", "Pending", "Refunded"] },
+        "moveInDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "rentDueDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "rentStatus": { "type": "string", "enum": ["Paid", "Due", "Overdue"] },
+        "source": { "type": "string", "enum": ["Website Form", "Direct Visit", "WhatsApp", "Phone Call"] },
+        "enquiryId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName",
+        "phone",
+        "roomType",
+        "roomNumber",
+        "monthlyRent",
+        "deposit",
+        "depositStatus",
+        "moveInDate",
+        "rentDueDate",
+        "rentStatus",
+        "source",
+        "enquiryId",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/RoomTier" },
+      "description": "Publicly readable room tiers and tariffs; writable only by verified admins."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Public visit request creation (status forced to New); reading, listing, updating, and deleting restricted strictly to admins."
+    },
+    "/residents/{residentId}": {
+      "schema": { "$ref": "#/entities/Resident" },
+      "description": "Active PG residents with deposit and rent date tracking; strictly restricted to admins."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Publicly readable property gallery photos; writable only by verified admins."
+    },
+    "/config/content": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Publicly readable website copy and meal timings; writable only by verified admins."
+    },
+    "/config/settings": {
+      "schema": { "$ref": "#/entities/PropertySettings" },
+      "description": "Publicly readable contact numbers and address; writable only by verified admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Admin UID registry; self-checkable by UID, fully readable/writable only by admins."
+    }
+  }
+}

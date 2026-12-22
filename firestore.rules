@@ -1,0 +1,286 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net — default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email in ['moonstyleluxarypg@gmail.com', 'nicks.anu07@gmail.com']
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidPhone(val) {
+      return val is string && val.size() >= 7 && val.size() <= 25 && val.matches('^[0-9+\\-\\s()]{7,25}$');
+    }
+
+    function isValidYmdDate(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidRoom(data) {
+      return data.keys().hasAll([
+          'name', 'subtitle', 'shortLabel', 'monthlyRent', 'deposit',
+          'availableBeds', 'occupiedBeds', 'availabilityLabel', 'features',
+          'imageUrl', 'imageAlt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'subtitle', 'shortLabel', 'monthlyRent', 'deposit',
+          'availableBeds', 'occupiedBeds', 'availabilityLabel', 'features',
+          'imageUrl', 'imageAlt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 160 &&
+        data.shortLabel is string && data.shortLabel.size() >= 1 && data.shortLabel.size() <= 60 &&
+        data.monthlyRent is number && data.monthlyRent >= 0 && data.monthlyRent <= 500000 &&
+        data.deposit is number && data.deposit >= 0 && data.deposit <= 1000000 &&
+        data.availableBeds is number && data.availableBeds >= 0 && data.availableBeds <= 200 &&
+        data.occupiedBeds is number && data.occupiedBeds >= 0 && data.occupiedBeds <= 500 &&
+        data.availabilityLabel is string && data.availabilityLabel.size() >= 1 && data.availabilityLabel.size() <= 40 &&
+        data.features is list && data.features.size() <= 10 &&
+        (data.features.size() == 0 || (data.features[0] is string && data.features[0].size() <= 160)) &&
+        data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 350000 &&
+        data.imageAlt is string && data.imageAlt.size() >= 1 && data.imageAlt.size() <= 200 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'applicantName', 'phone', 'roomType', 'moveInDate',
+          'source', 'status', 'notes', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'applicantName', 'phone', 'roomType', 'moveInDate',
+          'source', 'status', 'notes', 'createdAt'
+        ]) &&
+        data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 100 &&
+        isValidPhone(data.phone) &&
+        data.roomType is string && data.roomType.size() >= 1 && data.roomType.size() <= 120 &&
+        isValidYmdDate(data.moveInDate) &&
+        data.source in ['Website Form', 'WhatsApp', 'Phone Call', 'Walk-in'] &&
+        data.status in ['New', 'Contacted', 'Converted'] &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['title', 'category', 'imageUrl', 'alt', 'createdAt']) &&
+        data.keys().hasOnly(['title', 'category', 'imageUrl', 'alt', 'createdAt']) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.category in ['Rooms', 'Dining & Lounge', 'Facilities', 'Exterior'] &&
+        data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 350000 &&
+        data.alt is string && data.alt.size() >= 1 && data.alt.size() <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll([
+          'heroHeadline', 'heroSubheadline', 'aboutHeadline',
+          'aboutDescription', 'mealTimings', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'heroHeadline', 'heroSubheadline', 'aboutHeadline',
+          'aboutDescription', 'mealTimings', 'updatedAt'
+        ]) &&
+        data.heroHeadline is string && data.heroHeadline.size() >= 1 && data.heroHeadline.size() <= 200 &&
+        data.heroSubheadline is string && data.heroSubheadline.size() >= 1 && data.heroSubheadline.size() <= 500 &&
+        data.aboutHeadline is string && data.aboutHeadline.size() >= 1 && data.aboutHeadline.size() <= 200 &&
+        data.aboutDescription is string && data.aboutDescription.size() >= 1 && data.aboutDescription.size() <= 600 &&
+        data.mealTimings is list && data.mealTimings.size() >= 1 && data.mealTimings.size() <= 6 &&
+        data.mealTimings[0] is map &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPropertySettings(data) {
+      return data.keys().hasAll([
+          'brandName', 'brandSubtitle', 'managerName', 'managerRole',
+          'whatsappNumber', 'phoneNumber', 'email', 'address',
+          'landmark', 'visitingHours', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'brandName', 'brandSubtitle', 'managerName', 'managerRole',
+          'whatsappNumber', 'phoneNumber', 'email', 'address',
+          'landmark', 'visitingHours', 'updatedAt'
+        ]) &&
+        data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 100 &&
+        data.brandSubtitle is string && data.brandSubtitle.size() >= 1 && data.brandSubtitle.size() <= 100 &&
+        data.managerName is string && data.managerName.size() >= 1 && data.managerName.size() <= 100 &&
+        data.managerRole is string && data.managerRole.size() >= 1 && data.managerRole.size() <= 100 &&
+        isValidPhone(data.whatsappNumber) &&
+        isValidPhone(data.phoneNumber) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 300 &&
+        data.landmark is string && data.landmark.size() >= 1 && data.landmark.size() <= 160 &&
+        data.visitingHours is string && data.visitingHours.size() >= 1 && data.visitingHours.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['email', 'role', 'addedAt']) &&
+        data.keys().hasOnly(['email', 'role', 'addedAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.role == 'admin' &&
+        data.addedAt is timestamp;
+    }
+
+    function isValidResident(data) {
+      return data.keys().hasAll([
+          'fullName', 'phone', 'roomType', 'roomNumber',
+          'monthlyRent', 'deposit', 'depositStatus',
+          'moveInDate', 'rentDueDate', 'rentStatus',
+          'source', 'enquiryId', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName', 'phone', 'roomType', 'roomNumber',
+          'monthlyRent', 'deposit', 'depositStatus',
+          'moveInDate', 'rentDueDate', 'rentStatus',
+          'source', 'enquiryId', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+        isValidPhone(data.phone) &&
+        data.roomType is string && data.roomType.size() >= 1 && data.roomType.size() <= 120 &&
+        data.roomNumber is string && data.roomNumber.size() <= 40 &&
+        data.monthlyRent is number && data.monthlyRent >= 0 && data.monthlyRent <= 500000 &&
+        data.deposit is number && data.deposit >= 0 && data.deposit <= 1000000 &&
+        data.depositStatus in ['Paid', 'Pending', 'Refunded'] &&
+        isValidYmdDate(data.moveInDate) &&
+        isValidYmdDate(data.rentDueDate) &&
+        data.rentStatus in ['Paid', 'Due', 'Overdue'] &&
+        data.source in ['Website Form', 'Direct Visit', 'WhatsApp', 'Phone Call'] &&
+        data.enquiryId is string && data.enquiryId.size() <= 128 &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Health check document ---
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Public Catalog: Rooms ---
+    match /rooms/{roomId} {
+      allow get: if isValidId(roomId);
+      allow list: if resource.data.monthlyRent >= 0;
+      allow create: if isAdmin() && isValidId(roomId) && isValidRoom(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidRoom(incoming()) && isAdmin() && isValidId(roomId) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'subtitle', 'shortLabel', 'monthlyRent', 'deposit',
+          'availableBeds', 'occupiedBeds', 'availabilityLabel', 'features',
+          'imageUrl', 'imageAlt', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(roomId);
+    }
+
+    // --- PII-Isolated Enquiries (Public Create, Admin-Only Read/Manage) ---
+    match /enquiries/{enquiryId} {
+      allow get: if isAdmin() && isValidId(enquiryId);
+      allow list: if isAdmin() && resource.data.status in ['New', 'Contacted', 'Converted'];
+      allow create: if isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().createdAt == request.time &&
+        (
+          (incoming().status == 'New' && incoming().source == 'Website Form') ||
+          isAdmin()
+        );
+      allow update: if isValidEnquiry(incoming()) && isAdmin() && isValidId(enquiryId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'applicantName', 'phone', 'roomType', 'moveInDate',
+          'source', 'status', 'notes'
+        ]);
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    // --- Public Gallery ---
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if resource.data.category in ['Rooms', 'Dining & Lounge', 'Facilities', 'Exterior'];
+      allow create: if isAdmin() && isValidId(itemId) && isValidGalleryItem(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidGalleryItem(incoming()) && isAdmin() && isValidId(itemId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'imageUrl', 'alt']);
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    // --- Public Site Configuration ---
+    match /config/content {
+      allow get: if true;
+      allow create: if isAdmin() && isValidSiteContent(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidSiteContent(incoming()) && isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroHeadline', 'heroSubheadline', 'aboutHeadline',
+          'aboutDescription', 'mealTimings', 'updatedAt'
+        ]);
+    }
+
+    match /config/settings {
+      allow get: if true;
+      allow create: if isAdmin() && isValidPropertySettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidPropertySettings(incoming()) && isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'brandSubtitle', 'managerName', 'managerRole',
+          'whatsappNumber', 'phoneNumber', 'email', 'address',
+          'landmark', 'visitingHours', 'updatedAt'
+        ]);
+    }
+
+    // --- Admin-Only Active PG Residents (PII Isolated) ---
+    match /residents/{residentId} {
+      allow get: if isAdmin() && isValidId(residentId);
+      allow list: if isAdmin() && resource.data.rentStatus in ['Paid', 'Due', 'Overdue'];
+      allow create: if isAdmin() && isValidId(residentId) && isValidResident(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidResident(incoming()) && isAdmin() && isValidId(residentId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'phone', 'roomType', 'roomNumber',
+          'monthlyRent', 'deposit', 'depositStatus',
+          'moveInDate', 'rentDueDate', 'rentStatus',
+          'source', 'enquiryId', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(residentId);
+    }
+
+    // --- Admin Registry ---
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin() && resource.data.role == 'admin';
+      allow create: if isAdmin() && isValidId(adminId) && isValidAdminMember(incoming()) && incoming().addedAt == request.time;
+      allow update: if isValidAdminMember(incoming()) && isAdmin() && isValidId(adminId) &&
+        incoming().addedAt == existing().addedAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+  }
+}
